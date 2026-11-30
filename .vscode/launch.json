@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug csharp_ptm",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build csharp_ptm",
+      "program": "${workspaceFolder}/csharp_ptm/bin/Debug/net10.0/csharp_ptm.dll",
+      "cwd": "${workspaceFolder}/csharp_ptm",
+      "console": "internalConsole",
+      "stopAtEntry": false
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+# Node
+node_modules/
+dist/
+
+# .NET build output
+bin/
+obj/
+
+# Yarn
+**/.yarn/install-state.gz
