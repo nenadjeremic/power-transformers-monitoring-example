@@ -30,6 +30,10 @@ namespace csharp_ptm.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("AssetId")
+                        .HasColumnType("integer")
+                        .HasColumnName("asset_id");
+
                     b.Property<string>("Health")
                         .IsRequired()
                         .HasColumnType("text")
@@ -41,12 +45,15 @@ namespace csharp_ptm.Migrations
                         .HasColumnName("name");
 
                     b.Property<string>("Region")
-                        .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("region");
 
                     b.HasKey("Id")
                         .HasName("pk_power_transformers");
+
+                    b.HasIndex("AssetId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_power_transformers_asset_id");
 
                     b.ToTable("power_transformers", (string)null);
                 });
