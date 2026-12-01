@@ -1,24 +1,20 @@
+using csharp_ptm.Data;
+using csharp_ptm.Models;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace csharp_ptm.Controllers;
 
-public class PowerTransformer
-{
-    public string Name { get; set; } = "";
-}
-
 [ApiController]
 [Route("api/[controller]")]
-public class AssetsController : ControllerBase
+public class AssetsController(AppDbContext db) : ControllerBase
 {
     [HttpGet("power-transformers")]
-    public IEnumerable<PowerTransformer> GetPowerTransformers()
+    public async Task<IEnumerable<PowerTransformer>> GetPowerTransformers()
     {
-        return
-        [
-            new() { Name = "Oakham Grid T1" },
-            new() { Name = "Oakham Grid T2" },
-            new() { Name = "Riverside T1" },
-        ];
+        return await db.PowerTransformers
+            .AsNoTracking()
+            .OrderBy(t => t.Name)
+            .ToListAsync();
     }
 }
