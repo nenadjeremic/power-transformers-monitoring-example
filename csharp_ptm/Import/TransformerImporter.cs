@@ -361,11 +361,13 @@ public class TransformerImporter(AppDbContext db)
             await writer.CompleteAsync(ct);
         }
 
-        // xmax = 0 identifies rows that were inserted rather than updated.
+        // Inserting in primary key order keeps the index pages ~90% full (descending or random order
+        // leaves them about half empty) and is faster. xmax = 0 identifies inserted rather than updated rows.
         const string upsert = """
             WITH upserted AS (
                 INSERT INTO voltage_readings (transformer_id, timestamp, voltage)
                 SELECT transformer_id, timestamp, voltage FROM reading_staging
+                ORDER BY transformer_id, timestamp
                 ON CONFLICT (transformer_id, timestamp) DO UPDATE SET voltage = EXCLUDED.voltage
                 WHERE voltage_readings.voltage IS DISTINCT FROM EXCLUDED.voltage
                 RETURNING (xmax = 0) AS inserted
