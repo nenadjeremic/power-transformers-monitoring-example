@@ -8,3 +8,6 @@ obj/
 
 # Yarn
 **/.yarn/install-state.gz
+
+# Original task description and full sample data (kept local, not published)
+/task-description/
