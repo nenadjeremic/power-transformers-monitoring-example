@@ -15,40 +15,107 @@ Design decisions and trade-offs are in [DESIGN.md](DESIGN.md).
 |---|---|
 | Data import (migrations, re-runnable without duplicates, bad data skipped and reported) | Done |
 | Transformer table (search, filters, sorting and paging done by the API; shareable link) | Done |
+| `docker compose up` starting everything, with the data imported | Done |
+| Health-check endpoint | Done |
 | Line chart of voltages | Not yet |
-| `docker compose up` starting everything | Partly: it starts the database only. The API and frontend are run locally (below). |
 | API documentation | In this README; no generated OpenAPI yet |
 
-## Prerequisites
+## Run with Docker
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- [Node.js](https://nodejs.org/) 22 and Yarn 4 (`corepack enable` provides Yarn)
-- [Docker](https://docs.docker.com/get-docker/), for the database and for the backend tests
+Needs only [Docker](https://docs.docker.com/get-docker/) with Compose. In the repository root:
 
-## Run
+```bash
+docker compose up
+```
 
-All commands start in the repository root.
+Open <http://localhost:8080>. Compose starts PostgreSQL, runs the import, then starts the API and the page:
+
+| Service | What it does |
+|---|---|
+| `db` | PostgreSQL 18; data kept in the volume `db-data` |
+| `import` | Applies the migrations, imports the data file, prints the report and exits |
+| `api` | The API; starts after the import has succeeded |
+| `frontend` | nginx serving the page and forwarding `/api` to the API, so the API is also at <http://localhost:8080/api> |
+
+The page is ready when `docker compose up --wait` returns, or when `api` reports healthy. With the full data set
+(500 transformers, 716,295 readings) the first start, on an empty database, took about 20 seconds here.
+
+By default the small sample in this repository is imported. To import another file, such as the full data set:
+
+```bash
+DATA_FILE=/path/to/sampledata.json docker compose up
+```
+
+The import runs on every `docker compose up`. That is safe: the import changes only what differs
+from the database, so a second run with the same file changes nothing. Its report is in the import's log: `docker compose logs import`.
+
+Settings, as environment variables or in a `.env` file next to `docker-compose.yml`:
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DATA_FILE` | `./sample-data/sampledata-small.json` | The JSON file to import |
+| `WEB_PORT` | `8080` | Host port of the page (and the API behind it) |
+| `DB_PORT` | `5432` | Host port of PostgreSQL, for local development and database tools |
+
+`docker compose down` stops everything; `docker compose down -v` also deletes the database. After changing the code,
+`docker compose up --build` rebuilds the images.
+
+## Run locally for development
+
+Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download), [Node.js](https://nodejs.org/) 22 and Yarn 4
+(`corepack enable` provides it), and Docker for the database. All commands start in the repository root.
 
 ### 1. Start the database
 
 ```bash
-docker compose up -d
+docker compose up -d db
 ```
 
-PostgreSQL listens on `localhost:5432`, with database, user and password all `ptm`. The data is kept in the Docker
-volume `db-data`; `docker compose down -v` deletes it.
+PostgreSQL listens on `localhost:5432`, with database, user and password all `ptm`.
 
 ### 2. Import the data
-
-The import is a single command; it does not run when the API starts. It applies pending migrations first, so it
-also works on an empty database.
 
 ```bash
 dotnet run --project backend/Ptm.Api -- import sample-data/sampledata-small.json
 ```
 
-The path is relative to the folder you run the command from. Only the small sample (5 transformers, 7 days) is in the
-repository; to import the full data set, pass the path to your copy of `sampledata.json`.
+The path is relative to the folder you run the command from. The command applies pending migrations first, so it
+also works on an empty database.
+
+### 3. Start the API
+
+```bash
+dotnet run --project backend/Ptm.Api --urls http://localhost:5000
+```
+
+The frontend's development server forwards `/api` to port 5000, so use that port.
+
+### 4. Start the frontend
+
+```bash
+cd frontend
+yarn install
+yarn dev
+```
+
+Open <http://localhost:5173>. Changes to the frontend code appear in the page without a restart.
+
+### Configuration
+
+The API and the import read the connection string `ConnectionStrings:Default` from
+[appsettings.json](backend/Ptm.Api/appsettings.json). To use another database, set an environment variable:
+
+```bash
+export ConnectionStrings__Default="Host=myhost;Port=5432;Database=ptm;Username=ptm;Password=secret"
+```
+
+or, for the import, add it after the file path:
+
+```bash
+dotnet run --project backend/Ptm.Api -- import data.json --ConnectionStrings:Default="Host=..."
+```
+
+## Data import
 
 Running the import again is safe: it inserts new records, updates changed ones and leaves identical ones alone. When
 it finishes it prints a report. For a file with problems in it (the one in the import tests) it looks like this:
@@ -96,39 +163,6 @@ that can be repaired safely is fixed and counted as fixed:
 | Same timestamp twice with the same voltage | One kept |
 | Same timestamp twice with different voltages | All skipped: there is no way to tell which is right |
 
-### 3. Start the API
-
-```bash
-dotnet run --project backend/Ptm.Api --urls http://localhost:5000
-```
-
-The frontend's development server forwards `/api` to port 5000, so use that port.
-
-### 4. Start the frontend
-
-```bash
-cd frontend
-yarn install
-yarn dev
-```
-
-Open <http://localhost:5173>.
-
-### Configuration
-
-The API and the import read the connection string `ConnectionStrings:Default` from
-[appsettings.json](backend/Ptm.Api/appsettings.json). To use another database, set an environment variable:
-
-```bash
-export ConnectionStrings__Default="Host=myhost;Port=5432;Database=ptm;Username=ptm;Password=secret"
-```
-
-or, for the import, add it after the file path:
-
-```bash
-dotnet run --project backend/Ptm.Api -- import data.json --ConnectionStrings:Default="Host=..."
-```
-
 ## Use
 
 The page shows one row per transformer with name, region and health.
@@ -169,7 +203,7 @@ values.
 
 ## API
 
-Base URL: `http://localhost:5000`. Responses are JSON. Health values are the strings `Excellent`, `Good`, `Fair`,
+Base URL: `http://localhost:8080` with Docker, `http://localhost:5000` when run locally. Responses are JSON. Health values are the strings `Excellent`, `Good`, `Fair`,
 `Poor` and `Critical`.
 
 ### `GET /api/assets/power-transformers`
@@ -230,6 +264,11 @@ represented.
 ["Aberdeen", "Belfast", "Birmingham", "..."]
 ```
 
+### `GET /api/health`
+
+`200` with the body `Healthy` when the API runs and can reach the database; `503` with `Unhealthy` otherwise. Docker
+Compose uses it to know when the API is ready.
+
 ## Project layout
 
 ```text
@@ -241,13 +280,15 @@ backend/
     Models/          database entities
     Data/            EF Core DbContext
     Migrations/      EF Core migrations
+    Dockerfile       image for the API and the import
   Ptm.Api.Tests/     xUnit tests (Testcontainers for PostgreSQL)
 frontend/
   src/
     components/TransformerTable.vue   the table
     tableState.ts                     table state <-> URL parameters
     api.ts                            API client
+  Dockerfile, nginx.conf              image: the built page, served by nginx
 sample-data/         the small sample data set
-docker-compose.yml   PostgreSQL
+docker-compose.yml   database, import, API and frontend
 DESIGN.md            design decisions and trade-offs
 ```

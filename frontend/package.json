@@ -2,6 +2,7 @@
   "name": "ptm-frontend",
   "private": true,
   "type": "module",
+  "packageManager": "yarn@4.18.1",
   "scripts": {
     "dev": "vite",
     "build": "vue-tsc --noEmit && vite build",
