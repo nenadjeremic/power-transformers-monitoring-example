@@ -1,4 +1,4 @@
-import { getJson } from '../../api/http';
+import { getJson } from '../../../api/http';
 import type { Health, TableState } from './tableState';
 import { toSearchParams } from './tableState';
 

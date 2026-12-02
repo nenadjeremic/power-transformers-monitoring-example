@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { PagedResult, TransformerListItem } from '../transformersApi';
+import type { PagedResult, TransformerListItem } from '../logic/transformersApi';
 import TransformerTable from '../TransformerTable.vue';
 
 // The component is tested through its real collaborators (URL, history, the API client); only the network is fake.

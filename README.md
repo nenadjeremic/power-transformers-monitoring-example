@@ -284,8 +284,11 @@ backend/
   Ptm.Api.Tests/     xUnit tests (Testcontainers for PostgreSQL)
 frontend/
   src/
-    components/table/                 the table: component, its state <-> URL parameters, its API calls
+    components/table/                 the table and its pager; filters/ and logic/ (state <-> URL, loading, API calls)
+    components/CopyLinkButton.vue     copies the shareable URL
+    composables/useUrlState.ts        keeps a component's state in the URL and browser history
     api/http.ts                       shared HTTP helper
+    styles/shared.css                 health colours and small shared styles
   Dockerfile, nginx.conf              image: the built page, served by nginx
 sample-data/         the small sample data set
 docker-compose.yml   database, import, API and frontend
