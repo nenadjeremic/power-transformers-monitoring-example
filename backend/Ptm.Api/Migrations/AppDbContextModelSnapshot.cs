@@ -20,6 +20,7 @@ namespace Ptm.Api.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("Ptm.Api.Models.PowerTransformer", b =>
@@ -55,6 +56,18 @@ namespace Ptm.Api.Migrations
                     b.HasIndex("AssetId")
                         .IsUnique()
                         .HasDatabaseName("ix_power_transformers_asset_id");
+
+                    b.HasIndex("Name")
+                        .HasDatabaseName("ix_power_transformers_name");
+
+                    b.HasIndex("Region")
+                        .HasDatabaseName("ix_power_transformers_region");
+
+                    b.HasIndex(new[] { "Name" }, "NameTrigram")
+                        .HasDatabaseName("ix_power_transformers_name_trgm");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex(new[] { "Name" }, "NameTrigram"), "gin");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex(new[] { "Name" }, "NameTrigram"), new[] { "gin_trgm_ops" });
 
                     b.ToTable("power_transformers", (string)null);
                 });

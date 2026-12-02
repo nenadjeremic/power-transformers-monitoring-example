@@ -10,6 +10,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        // Trigram indexes, for "name contains" search.
+        modelBuilder.HasPostgresExtension("pg_trgm");
+
         modelBuilder.Entity<PowerTransformer>(e =>
         {
             // Store the enum as text ("Fair"), not as a number, so the data stays readable.
@@ -17,6 +20,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
             // The natural key from the source data: prevents duplicates on re-import.
             e.HasIndex(t => t.AssetId).IsUnique();
+
+            // Table queries. Sorting by name (the default) reads the first page straight from the index.
+            e.HasIndex(t => t.Name);
+            e.HasIndex(t => t.Region);
+
+            // Search with ILIKE '%term%': a B-tree cannot serve a leading wildcard, a trigram index can.
+            e.HasIndex(t => t.Name, "NameTrigram")
+                .HasDatabaseName("ix_power_transformers_name_trgm")
+                .HasMethod("gin")
+                .HasOperators("gin_trgm_ops");
         });
 
         modelBuilder.Entity<VoltageReading>(e =>
