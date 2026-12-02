@@ -38,3 +38,6 @@ if (isImport)
 app.MapControllers();
 app.Run();
 return 0;
+
+// Lets the API tests start the application with WebApplicationFactory<Program>.
+public partial class Program;
