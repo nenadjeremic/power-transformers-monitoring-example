@@ -42,3 +42,12 @@ Invalid values are rejected with 400 (problem details) rather than silently corr
 - **Offset paging and the total count:** simple and lets the user jump to any page. At 100,000 rows the count and deep offsets are still cheap. With millions of rows, keyset (cursor) paging and an estimated count would replace them.
 - **Shareable link:** the table state is kept in the URL with the same parameter names as the API, leaving out default values. Changes to filters, sort and page add a browser history entry, so Back works; typing in the search replaces the entry instead of adding one per keystroke. A hand-edited or outdated link is cleaned up: invalid values fall back to the defaults, and a page past the end shows the last page.
 - **Requests:** the search is debounced (300 ms), and a new request cancels the previous one, so a slow, outdated response cannot overwrite a newer one.
+
+## Use of AI tools
+
+Claude Code is used for:
+
+- Code generation
+- Researching and comparing solutions
+- Checking performance
+- Checking for possible failures
