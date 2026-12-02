@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import TransformerTable from './components/TransformerTable.vue';
+import TransformerTable from './components/table/TransformerTable.vue';
 </script>
 
 <template>

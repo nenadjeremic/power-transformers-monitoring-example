@@ -1,3 +1,4 @@
+import { getJson } from '../../api/http';
 import type { Health, TableState } from './tableState';
 import { toSearchParams } from './tableState';
 
@@ -25,12 +26,4 @@ export function fetchTransformers(state: TableState, signal?: AbortSignal): Prom
 
 export function fetchRegions(signal?: AbortSignal): Promise<string[]> {
   return getJson(`${BASE}/regions`, signal);
-}
-
-async function getJson<T>(url: string, signal?: AbortSignal): Promise<T> {
-  const response = await fetch(url, { signal, headers: { Accept: 'application/json' } });
-  if (!response.ok) {
-    throw new Error(`The server answered ${response.status} ${response.statusText}`.trim());
-  }
-  return (await response.json()) as T;
 }

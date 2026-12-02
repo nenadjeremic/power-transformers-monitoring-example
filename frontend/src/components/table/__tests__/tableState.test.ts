@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { defaultTableState, hasFilters, parseTableState, toSearchParams, totalPages, type TableState } from './tableState';
+import { defaultTableState, hasFilters, parseTableState, toSearchParams, totalPages, type TableState } from '../tableState';
 
 const parse = (query: string) => parseTableState(new URLSearchParams(query));
 

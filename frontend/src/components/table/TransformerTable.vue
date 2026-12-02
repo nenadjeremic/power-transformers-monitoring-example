@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
-import { fetchRegions, fetchTransformers, type PagedResult, type TransformerListItem } from '../api';
+import { fetchRegions, fetchTransformers, type PagedResult, type TransformerListItem } from './transformersApi';
 import {
   HEALTH_VALUES,
   MAX_SEARCH_LENGTH,
@@ -13,7 +13,7 @@ import {
   type Health,
   type SortField,
   type TableState,
-} from '../tableState';
+} from './tableState';
 
 const SEARCH_DEBOUNCE_MS = 300;
 

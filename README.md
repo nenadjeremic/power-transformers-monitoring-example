@@ -284,9 +284,8 @@ backend/
   Ptm.Api.Tests/     xUnit tests (Testcontainers for PostgreSQL)
 frontend/
   src/
-    components/TransformerTable.vue   the table
-    tableState.ts                     table state <-> URL parameters
-    api.ts                            API client
+    components/table/                 the table: component, its state <-> URL parameters, its API calls
+    api/http.ts                       shared HTTP helper
   Dockerfile, nginx.conf              image: the built page, served by nginx
 sample-data/         the small sample data set
 docker-compose.yml   database, import, API and frontend
