@@ -6,8 +6,8 @@
       "type": "coreclr",
       "request": "launch",
       "preLaunchTask": "build backend",
-      "program": "${workspaceFolder}/backend/bin/Debug/net10.0/Ptm.Api.dll",
-      "cwd": "${workspaceFolder}/backend",
+      "program": "${workspaceFolder}/backend/Ptm.Api/bin/Debug/net10.0/Ptm.Api.dll",
+      "cwd": "${workspaceFolder}/backend/Ptm.Api",
       "console": "internalConsole",
       "stopAtEntry": false
     }

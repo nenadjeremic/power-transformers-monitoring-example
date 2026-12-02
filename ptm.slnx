@@ -1,3 +1,6 @@
 <Solution>
-  <Project Path="backend/Ptm.Api.csproj" />
+  <Folder Name="/backend/">
+    <Project Path="backend/Ptm.Api/Ptm.Api.csproj" />
+    <Project Path="backend/Ptm.Api.Tests/Ptm.Api.Tests.csproj" />
+  </Folder>
 </Solution>
