@@ -1,6 +1,6 @@
 /* Styles more than one component uses. Imported once, in main.ts. */
 
-/* Health colours: the badge in the table and the filter chips. */
+/* Health colours: the badge in the table and the dots in the health filter. */
 .badge {
   display: inline-block;
   padding: 0.1rem 0.55rem;
@@ -15,13 +15,21 @@
 .badge.health-poor      { background: #ffedd5; color: #9a3412; }
 .badge.health-critical  { background: #fee2e2; color: #991b1b; }
 
-.chip.health-excellent { color: #166534; }
-.chip.health-good      { color: #075985; }
-.chip.health-fair      { color: #854d0e; }
-.chip.health-poor      { color: #9a3412; }
-.chip.health-critical  { color: #991b1b; }
+.dot {
+  display: inline-block;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+}
 
-/* Error message, muted text, link-style button, text only screen readers see. */
+/* Brighter than the badge text, so that the small dots are easy to tell apart. */
+.dot.health-excellent { background: #16a34a; }
+.dot.health-good      { background: #0284c7; }
+.dot.health-fair      { background: #ca8a04; }
+.dot.health-poor      { background: #ea580c; }
+.dot.health-critical  { background: #dc2626; }
+
+/* Error message, muted text, link-style button. */
 .error {
   display: flex;
   gap: 1rem;
@@ -46,12 +54,4 @@
   text-decoration: underline;
   cursor: pointer;
   font: inherit;
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
 }

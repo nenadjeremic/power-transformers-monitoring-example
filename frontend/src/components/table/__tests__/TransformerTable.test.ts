@@ -46,6 +46,10 @@ async function mountAt(search: string) {
 /** The most recent request to the transformers endpoint. */
 const lastRequest = () => requests[requests.length - 1];
 
+/** Ticks one option in the health filter. */
+const selectHealth = (w: VueWrapper, health: string) =>
+  w.findAll('.health-filter label').find((label) => label.text() === health)!.find('input').setValue(true);
+
 const rowNames = (w: VueWrapper) => w.findAll('tbody tr td:first-child').map((td) => td.text());
 
 beforeEach(() => {
@@ -78,7 +82,7 @@ describe('TransformerTable', () => {
     lastRequest().respond(pageOf(['A'], { total: 100, page: 3 }));
     await flushPromises();
 
-    await w.find('.health-filter label.health-poor input').setValue(true);
+    await selectHealth(w, 'Poor');
     expect(location.search).toBe('?health=Poor');
     expect(lastRequest().url.search).toBe('?health=Poor');
 
@@ -86,6 +90,21 @@ describe('TransformerTable', () => {
     await vi.waitFor(() => expect(location.search).toBe('?page=3'));
     await flushPromises();
     expect(lastRequest().url.search).toBe('?page=3');
+  });
+
+  it('removing one active filter keeps the others and starts at page 1', async () => {
+    const w = await mountAt('?search=grid&region=York&health=Poor&health=Critical&page=2');
+    lastRequest().respond(pageOf(['A'], { total: 30, page: 2 }));
+    await flushPromises();
+
+    await w.find('[aria-label="Remove health Poor"]').trigger('click');
+    expect(location.search).toBe('?search=grid&region=York&health=Critical');
+    expect(lastRequest().url.search).toBe('?search=grid&region=York&health=Critical');
+
+    // The search box shows the same as the URL after its filter is removed.
+    await w.find('[aria-label="Remove search grid"]').trigger('click');
+    expect((w.find('input[type="search"]').element as HTMLInputElement).value).toBe('');
+    expect(location.search).toBe('?region=York&health=Critical');
   });
 
   it('a link past the last page shows the last page instead', async () => {
@@ -106,7 +125,7 @@ describe('TransformerTable', () => {
 
     await w.find('button.sort').trigger('click'); // name ascending -> descending
     const older = lastRequest();
-    await w.find('label.health-poor input').setValue(true);
+    await selectHealth(w, 'Poor');
     const newer = lastRequest();
 
     newer.respond(pageOf(['Newer']));

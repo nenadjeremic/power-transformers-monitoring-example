@@ -2,6 +2,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import CopyLinkButton from '../CopyLinkButton.vue';
 import { useUrlState } from '../../composables/useUrlState';
+import ActiveFilters from './filters/ActiveFilters.vue';
 import HealthFilter from './filters/HealthFilter.vue';
 import RegionFilter from './filters/RegionFilter.vue';
 import TablePager from './TablePager.vue';
@@ -63,11 +64,18 @@ function toggleSort(field: SortField) {
   updateFilters({ sort: field, dir });
 }
 
+/** A filter change from outside the search box also updates what the box shows. */
+function changeFilters(changes: Partial<TableState>) {
+  if (changes.search !== undefined) {
+    clearTimeout(searchTimer);
+    searchInput.value = changes.search;
+  }
+  updateFilters(changes);
+}
+
 function clearFilters() {
-  clearTimeout(searchTimer);
-  searchInput.value = '';
   const { search, regions, health } = defaultTableState();
-  updateFilters({ search, regions, health });
+  changeFilters({ search, regions, health });
 }
 
 function ariaSort(field: SortField) {
@@ -89,9 +97,18 @@ function ariaSort(field: SortField) {
       />
       <RegionFilter :selected="state.regions" @change="(regions) => updateFilters({ regions })" />
       <HealthFilter :selected="state.health" @change="(health) => updateFilters({ health })" />
-      <button v-if="hasFilters(state)" type="button" class="secondary" @click="clearFilters">Clear filters</button>
+      <!-- Always shown, so that the toolbar does not shift when the first filter is chosen. -->
+      <button type="button" class="secondary" :disabled="!hasFilters(state)" @click="clearFilters">Clear filters</button>
       <CopyLinkButton class="share" />
     </div>
+
+    <ActiveFilters
+      v-if="hasFilters(state)"
+      :search="state.search"
+      :regions="state.regions"
+      :health="state.health"
+      @change="changeFilters"
+    />
 
     <div v-if="error" class="error" role="alert">
       <span>Could not load transformers: {{ error }}</span>
