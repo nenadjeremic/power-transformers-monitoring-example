@@ -107,6 +107,21 @@ describe('TransformerTable', () => {
     expect(location.search).toBe('?region=York&health=Critical');
   });
 
+  it('Back puts the earlier search back into the search box', async () => {
+    const w = await mountAt('?search=grid');
+    lastRequest().respond(pageOf(['Grid T1']));
+    await flushPromises();
+    const box = () => (w.find('input[type="search"]').element as HTMLInputElement).value;
+
+    await w.find('[aria-label="Remove search grid"]').trigger('click');
+    expect(box()).toBe('');
+
+    history.back();
+    await vi.waitFor(() => expect(location.search).toBe('?search=grid'));
+    await flushPromises();
+    expect(box()).toBe('grid');
+  });
+
   it('a link past the last page shows the last page instead', async () => {
     await mountAt('?page=9');
     lastRequest().respond(pageOf([], { total: 30, page: 9 }));

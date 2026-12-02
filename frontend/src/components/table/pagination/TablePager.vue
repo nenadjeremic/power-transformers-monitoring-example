@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { PAGE_SIZES, totalPages } from './logic/tableState';
-import type { PagedResult } from './logic/transformersApi';
+import { PAGE_SIZES, totalPages } from '../logic/tableState';
+import type { PagedResult } from '../logic/transformersApi';
 
 const props = defineProps<{
   /** The loaded page: gives the total and what is shown. */

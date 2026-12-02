@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { fetchRegions } from '../logic/transformersApi';
-import MultiSelectDropdown from './MultiSelectDropdown.vue';
+import MultiSelectDropdown from '../../common/MultiSelectDropdown.vue';
 
 const props = defineProps<{ selected: string[] }>();
 const emit = defineEmits<{ change: [regions: string[]] }>();

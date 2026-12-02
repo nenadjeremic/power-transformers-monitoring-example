@@ -9,12 +9,10 @@ export type HistoryMode = 'push' | 'replace' | 'none';
 export interface UrlStateOptions<T> {
   parse: (params: URLSearchParams) => T;
   serialize: (state: T) => URLSearchParams;
-  /** Called after Back or Forward has put an earlier state back. */
-  onPopState?: () => void;
 }
 
 /** Keeps a component's state in the page URL, so that a link reproduces the view and Back/Forward move between views. */
-export function useUrlState<T extends object>({ parse, serialize, onPopState }: UrlStateOptions<T>) {
+export function useUrlState<T extends object>({ parse, serialize }: UrlStateOptions<T>) {
   const state = reactive(parse(currentParams())) as T;
 
   let historyMode: HistoryMode = 'push';
@@ -35,7 +33,6 @@ export function useUrlState<T extends object>({ parse, serialize, onPopState }: 
 
   function handlePopState() {
     update(parse(currentParams()), 'none');
-    onPopState?.();
   }
 
   onMounted(() => {

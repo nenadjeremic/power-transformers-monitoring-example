@@ -284,8 +284,8 @@ backend/
   Ptm.Api.Tests/     xUnit tests (Testcontainers for PostgreSQL)
 frontend/
   src/
-    components/table/                 the table and its pager; filters/ and logic/ (state <-> URL, loading, API calls)
-    components/CopyLinkButton.vue     copies the shareable URL
+    components/table/                 the table; filters/, pagination/ and logic/ (state <-> URL, loading, API calls)
+    components/common/                components not tied to the table: multi-select dropdown, copy link
     composables/useUrlState.ts        keeps a component's state in the URL and browser history
     api/http.ts                       shared HTTP helper
     styles/shared.css                 health colours and small shared styles

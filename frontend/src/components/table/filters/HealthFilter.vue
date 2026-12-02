@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { HEALTH_VALUES, type Health } from '../logic/tableState';
-import MultiSelectDropdown from './MultiSelectDropdown.vue';
+import MultiSelectDropdown from '../../common/MultiSelectDropdown.vue';
 
 defineProps<{ selected: Health[] }>();
 const emit = defineEmits<{ change: [health: Health[]] }>();
