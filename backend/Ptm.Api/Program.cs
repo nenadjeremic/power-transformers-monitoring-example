@@ -15,7 +15,18 @@ builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddDbContext<AppDbContext>(options =>
     options
-        .UseNpgsql(builder.Configuration.GetConnectionString("Default"))
+        .UseNpgsql(builder.Configuration.GetConnectionString("Default"), npgsql =>
+        {
+            // A pooled connection that the database closed (a restart, a failover) fails the next query on it with a
+            // transient error; retrying opens a new connection, instead of answering that request with 500. The API's
+            // queries are single statements, safe to repeat. Few, short retries: a database that is really down
+            // should give an error quickly. Not for the import: it opens its own transaction per batch, which a
+            // retrying strategy would have to replay as a whole; a failed import is simply run again.
+            if (!isImport)
+            {
+                npgsql.EnableRetryOnFailure(maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(2), errorCodesToAdd: null);
+            }
+        })
         .UseSnakeCaseNamingConvention());
 builder.Services.AddHealthChecks().AddDbContextCheck<AppDbContext>();
 if (isImport)
