@@ -61,6 +61,7 @@ afterEach(() => {
   wrapper?.unmount();
   wrapper = undefined;
   vi.unstubAllGlobals();
+  localStorage.clear(); // the table saves its view; a test must not start from the previous test's
 });
 
 describe('TransformerTable', () => {

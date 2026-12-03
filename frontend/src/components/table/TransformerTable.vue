@@ -33,12 +33,13 @@ const emit = defineEmits<{
   toggleSelected: [id: number];
 }>();
 
-// ---- State, kept in the URL ----
+// ---- State, kept in the URL (and in localStorage, for the next visit and the other tabs) ----
 
 const { state, query, update } = useUrlState<TableState>({
   keys: TABLE_URL_KEYS,
   parse: parseTableState,
   serialize: toSearchParams,
+  storageKey: 'ptm.table',
 });
 
 /** Any change to what is shown starts again at page 1. */

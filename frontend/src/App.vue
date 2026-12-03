@@ -17,6 +17,7 @@ const { state: chart, update: updateChart } = useUrlState<ChartState>({
   keys: CHART_URL_KEYS,
   parse: parseChartState,
   serialize: toSearchParams,
+  storageKey: 'ptm.chart',
 });
 </script>
 

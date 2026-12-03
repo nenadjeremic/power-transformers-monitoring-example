@@ -18,6 +18,7 @@ Design decisions and trade-offs are in [DESIGN.md](DESIGN.md).
 | `docker compose up` starting everything, with the data imported | Done |
 | Health-check endpoint | Done |
 | Line chart of voltages (per-transformer checkboxes, time range, hourly/daily/weekly buckets; shareable link) | Done |
+| Table and chart state synced across browser tabs, last view restored on the next visit | Done |
 | API documentation | In this README; no generated OpenAPI yet |
 
 ## Run with Docker
@@ -182,6 +183,9 @@ The page shows one row per transformer with name, region and health.
 - **Paging** at the bottom, with 10, 25, 50 or 100 rows per page.
 - **Copy link** copies the address of the current view. The search, filters, sorting and page are all in the URL, so
   anyone who opens it sees the same view. The browser's Back button steps back through earlier views.
+- **Open tabs stay in sync:** a change in one tab (filters, page, selected transformers, chart range) shows in the
+  others. Opening the page without parameters restores the last view; opening a link shows the linked view and makes
+  it the saved one.
 
 Below the table, the **Voltage** chart shows one line per selected transformer: the average voltage per time bucket.
 
