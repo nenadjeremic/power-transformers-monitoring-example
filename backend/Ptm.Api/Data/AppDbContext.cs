@@ -35,7 +35,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
         modelBuilder.Entity<VoltageReading>(e =>
         {
             // One reading per transformer and hour. The key also serves the chart queries:
-            // "readings of transformer X between two times".
+            // "readings of transformer X between two times". In the database the key also stores the voltage
+            // (INCLUDE), so those queries never read the table; EF Core cannot express that, so it is set in the
+            // CoverVoltageInPrimaryKey migration. A future migration that rebuilds this key must keep INCLUDE.
             e.HasKey(r => new { r.TransformerId, r.Timestamp });
 
             e.HasOne<PowerTransformer>()

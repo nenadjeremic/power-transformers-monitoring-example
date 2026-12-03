@@ -2,19 +2,18 @@
 
 ## Storing voltage readings at scale
 
-Voltage readings are stored one row per reading in `voltage_readings (transformer_id, timestamp, voltage real)`, with the primary key `(transformer_id, timestamp)`. The key prevents duplicate readings on re-import and serves the chart query "readings of transformer X between two times".
+Voltage readings are stored one row per reading in `voltage_readings (transformer_id, timestamp, voltage real)`, with the primary key `(transformer_id, timestamp) INCLUDE (voltage)`. The key prevents duplicate readings on re-import and serves the chart query "readings of transformer X between two times"; the included voltage lets that query answer from the index alone (see below).
 
-Measured on the sample data (716,295 readings): the table takes about 52 bytes per reading and the index about 32, roughly 84 bytes in total. Most of that is PostgreSQL's per-row and per-index-entry overhead, not data. At production scale (100,000 transformers × 5 years ≈ 4.4 billion readings) this would be roughly 370 GB, so the per-row overhead, not the data, dominates storage.
+Measured on the sample data (716,295 readings): the table takes about 52 bytes per reading and the index about 32 (about 46 since the voltage is included in it, measured on a file 10 times the sample), roughly 98 bytes in total. Most of that is PostgreSQL's per-row and per-index-entry overhead, not data. At production scale (100,000 transformers × 5 years ≈ 4.4 billion readings) this would be roughly 430 GB, so the per-row overhead, not the data, dominates storage.
 
 **Chart query speed**, measured on 1,000 generated transformers × 3 years of hourly readings (26 M rows), stored in arrival order (every transformer's reading for one hour, then the next hour):
 
-| Request | Cold cache | Warm cache |
+| Request | Key without voltage: cold / warm cache | Covering key (current): cold / warm |
 |---|---|---|
-| Largest allowed: 10 transformers, 366 days, daily buckets (87,840 readings) | 825 ms | 110 ms |
-| 10 transformers, 31 days, hourly buckets (7,440 readings) | 58 ms | 17 ms |
-| Same largest request with a covering index | 54 ms | 42 ms |
+| Largest allowed: 10 transformers, 366 days, daily buckets (87,840 readings) | 825 ms / 110 ms | 54 ms / 42 ms |
+| 10 transformers, 31 days, hourly buckets (7,440 readings) | 58 ms / 17 ms | 16 ms / 4 ms |
 
-The index lookup is cheap; the time goes into reading the table, because one transformer's year of readings is spread over ~8,800 pages shared with other transformers. A covering primary key, `(transformer_id, timestamp) INCLUDE (voltage)`, turns the query into an index-only scan for about 30% more index size. The current speed is acceptable, so this is left as the first step for production.
+With a key of only `(transformer_id, timestamp)`, the index lookup is cheap but the time goes into reading the table, because one transformer's year of readings is spread over ~8,800 pages shared with other transformers. A covering primary key, `(transformer_id, timestamp) INCLUDE (voltage)`, turns the query into an index-only scan for 30–40% more index size. It does not slow the import: importing 7.2 million readings took the same time with either key (within 2%: about 48 s for a first load, 21 s for an unchanged re-import, 24 s with 10% of the voltages changed), because parsing the JSON dominates and a freshly loaded table has no free page space for in-place (HOT) updates anyway. EF Core cannot express `INCLUDE` on a key, so the `CoverVoltageInPrimaryKey` migration sets it with SQL. It rebuilds the key in one statement, which locks the table while the index is built: seconds for the sample, but a production table would get the new index with `CREATE UNIQUE INDEX CONCURRENTLY` first.
 
 ### Considered: lossy approximation with an error bound
 
