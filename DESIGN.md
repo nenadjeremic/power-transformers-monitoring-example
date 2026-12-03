@@ -45,8 +45,11 @@ Measured with the sample and with files made of the sample repeated under new as
 | Sample: 500 transformers | 716,295 | 7.5 s | 4.3 s | 164 MB |
 | 10 × sample: 5,000 transformers | 7.2 million | 47–50 s | 21 s | 233 MB |
 | 20 × sample: 10,000 transformers | 14.3 million | 96 s | 44 s | 256 MB |
+| 200 × sample: 100,000 transformers | 143.3 million | 16 min 9 s | 7 min 6 s | 323 MB |
 
-Time grows linearly with the readings, while memory stays nearly flat. The 10,000-transformer database took 1.3 GB (readings table 713 MB, primary key 554 MB). For 10,000 transformers the report was exactly 20 times the sample's, reason by reason, so the counts add up correctly over the 10 batches.
+Time grows linearly with the readings (about 6,300 transformers per minute from start to end of the 100,000 run), while memory stays nearly flat; the small growth is the set of asset ids already seen, kept to report duplicates across batches. The report was exactly 20 and 200 times the sample's, reason by reason, so the counts add up correctly over the batches. The 100,000-transformer database took 12 GB (readings table 7.1 GB, primary key 5.5 GB); PostgreSQL itself stayed below 520 MB of memory.
+
+With those 100,000 transformers and 143 million readings, every API request stayed under 50 ms (median of 3, warm cache): a table page 10 ms, search with a sort 39 ms, the last of 4,000 pages 47 ms (the offset skips 99,975 rows), and the largest hourly chart (10 transformers × 31 days) 25 ms.
 
 ## Transformer table
 
@@ -64,7 +67,7 @@ Invalid values are rejected with 400 (problem details) rather than silently corr
 
 - **Sort order:** health sorts by severity (Excellent → Critical), not alphabetically. Transformers without a region come last in both directions. Every sort ends with the id, so rows with equal values cannot move between pages.
 - **Indexes:** a B-tree on `name` serves the default sort (the first page is read straight from the index); a B-tree on `region` serves the region filter; a trigram GIN index (`pg_trgm`) on `name` serves the `ILIKE '%term%'` search, which a B-tree cannot. Health has only five values, so an index on it would rarely be used. Checked with 100,000 generated transformers: each of these queries took about 1 ms.
-- **Offset paging and the total count:** simple and lets the user jump to any page. At 100,000 rows the count and deep offsets are still cheap. With millions of rows, keyset (cursor) paging and an estimated count would replace them.
+- **Offset paging and the total count:** simple and lets the user jump to any page. At 100,000 rows the count and deep offsets are still cheap (the last of 4,000 pages took 47 ms with the full 100,000-transformer import). With millions of rows, keyset (cursor) paging and an estimated count would replace them.
 - **Shareable link:** the table state is kept in the URL with the same parameter names as the API, leaving out default values. Changes to filters, sort and page add a browser history entry, so Back works; typing in the search replaces the entry instead of adding one per keystroke. A hand-edited or outdated link is cleaned up: invalid values fall back to the defaults, and a page past the end shows the last page.
 - **Requests:** the search is debounced (300 ms), and a new request cancels the previous one, so a slow, outdated response cannot overwrite a newer one.
 
