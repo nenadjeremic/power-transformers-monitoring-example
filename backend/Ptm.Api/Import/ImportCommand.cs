@@ -44,6 +44,8 @@ public static class ImportCommand
         using var scope = services.CreateScope();
         var report = await scope.ServiceProvider.GetRequiredService<TransformerImporter>().ImportAsync(path);
         report.Print(Console.Out);
-        return 0;
+
+        // A non-zero exit code marks the import as failed, so docker compose does not start the API on partial data.
+        return report.FileError is null ? 0 : 1;
     }
 }

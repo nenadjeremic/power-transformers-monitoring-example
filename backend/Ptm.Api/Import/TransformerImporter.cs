@@ -32,22 +32,32 @@ public class TransformerImporter(AppDbContext db, TransformerWriter transformerW
         var batchReadings = 0;
 
         await using var stream = File.OpenRead(path);
-        await foreach (var element in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(stream, cancellationToken: ct))
+        try
         {
-            var parsed = Parse(element, seen, report);
-            if (parsed is null)
+            await foreach (var element in JsonSerializer.DeserializeAsyncEnumerable<JsonElement>(stream, cancellationToken: ct))
             {
-                continue;
-            }
+                var parsed = Parse(element, seen, report);
+                if (parsed is null)
+                {
+                    continue;
+                }
 
-            batch.Add(parsed);
-            batchReadings += parsed.Readings.Count;
-            if (batch.Count >= BatchLimits.Transformers || batchReadings >= BatchLimits.Readings)
-            {
-                await SaveBatchAsync(batch, report, ct);
-                batch.Clear();
-                batchReadings = 0;
+                batch.Add(parsed);
+                batchReadings += parsed.Readings.Count;
+                if (batch.Count >= BatchLimits.Transformers || batchReadings >= BatchLimits.Readings)
+                {
+                    await SaveBatchAsync(batch, report, ct);
+                    batch.Clear();
+                    batchReadings = 0;
+                }
             }
+        }
+        catch (JsonException e)
+        {
+            // A truncated file, or one that is not a JSON array. Every record read before the break is complete
+            // and validated, so it is still saved below; the report then says where the file broke, instead of
+            // the import ending with a stack trace.
+            report.FileError = $"the file is not a valid JSON array of transformers (stopped after record {report.Transformers.Read:N0}): {e.Message}";
         }
 
         if (batch.Count > 0)

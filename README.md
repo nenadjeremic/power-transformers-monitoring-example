@@ -167,6 +167,10 @@ The file is streamed and saved in batches of up to 1,000 transformers or 1,000,0
 each batch in its own transaction, so memory use does not grow with the file size. A transformer is never split
 between batches. If the import stops halfway, the batches already saved stay; running it again completes the rest.
 
+A file that is broken as a whole (cut off, empty, or not a JSON array) stops the import with a message that says
+after which record it broke, instead of a stack trace. The records before that point are saved, and the command
+exits with code 1, so `docker compose` does not start the API on partial data. Fix the file and run the import again.
+
 ## Use
 
 The page shows one row per transformer with name, region and health.

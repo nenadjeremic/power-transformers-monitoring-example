@@ -143,6 +143,28 @@ public class TransformerImporterTests(PostgresContainer postgres) : IAsyncLifeti
             await ReadingsAsync(db));
     }
 
+    /// <summary>
+    /// A file that breaks off in the middle (e.g. an interrupted copy): the import does not end with an exception;
+    /// the complete record before the break, still unsaved in the open batch, is saved, and the report says why
+    /// the import stopped.
+    /// </summary>
+    [Fact]
+    public async Task Import_TruncatedFile_SavesTheRecordsBeforeTheBreakAndReportsIt()
+    {
+        var report = await ImportAsync("""
+            [ { "assetId": 1, "name": "Ashbury T1", "region": "York", "health": "Good",
+                "voltageReadings": [ { "timestamp": "2026-09-27T00:00:00Z", "voltage": "33000" } ] },
+              { "assetId": 2, "name": "Belgate T2", "region": "York", "health": "Good",
+                "voltageReadings": [ { "timestamp": "2026-09-27T00:00:00Z", "volt
+            """);
+
+        Assert.StartsWith("the file is not a valid JSON array of transformers (stopped after record 1)", report.FileError);
+        Assert.Equal(1, report.Transformers.Read);
+
+        await using var db = PostgresContainer.CreateDbContext(connectionString);
+        Assert.Equal([(1, Hour0, 33000f)], await ReadingsAsync(db));
+    }
+
     private async Task<ImportReport> ImportAsync(string json, ImportBatchLimits? batchLimits = null)
     {
         var path = Path.GetTempFileName();

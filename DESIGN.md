@@ -36,7 +36,17 @@ The signal is too noisy for this: the voltage changes by a median of 366 V from 
 
 The import streams the file and saves it in batches of up to 1,000 transformers or 1,000,000 readings, whichever comes first, each in its own transaction. Holding a whole production file (100,000 transformers × years of readings, billions of readings) in memory, or upserting it in one statement and one transaction, would not work. A batch ends after the transformer that reaches a limit, so a transformer's readings are always de-duplicated and saved together with it.
 
-**Trade-off:** the import is no longer all-or-nothing. If it stops halfway, the batches already committed stay. This is acceptable because the import is idempotent: running it again leaves the saved data alone and completes the rest. Checked with a file 10 times the sample (5,010 records, 7.2 million readings): 45 s, with peak memory of 233 MB against 164 MB for the sample itself.
+**Trade-off:** the import is no longer all-or-nothing. If it stops halfway, the batches already committed stay. This is acceptable because the import is idempotent: running it again leaves the saved data alone and completes the rest. The same holds for a file that breaks off (e.g. an interrupted copy): the import saves the complete records before the break, reports where it stopped and exits with code 1.
+
+Measured with the sample and with files made of the sample repeated under new asset ids (so with the same data problems), each into an empty database:
+
+| File | Readings saved | First import | Same file again | Peak memory |
+|---|---|---|---|---|
+| Sample: 500 transformers | 716,295 | 7.5 s | 4.3 s | 164 MB |
+| 10 × sample: 5,000 transformers | 7.2 million | 47–50 s | 21 s | 233 MB |
+| 20 × sample: 10,000 transformers | 14.3 million | 96 s | 44 s | 256 MB |
+
+Time grows linearly with the readings, while memory stays nearly flat. The 10,000-transformer database took 1.3 GB (readings table 713 MB, primary key 554 MB). For 10,000 transformers the report was exactly 20 times the sample's, reason by reason, so the counts add up correctly over the 10 batches.
 
 ## Transformer table
 
