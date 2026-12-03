@@ -35,7 +35,7 @@ Open <http://localhost:8080>. Compose starts PostgreSQL, runs the import, then s
 | `db` | PostgreSQL 18; data kept in the volume `db-data` |
 | `import` | Applies the migrations, imports the data file, prints the report and exits |
 | `api` | The API; starts after the import has succeeded |
-| `frontend` | nginx serving the page and forwarding `/api` to the API, so the API is also at <http://localhost:8080/api> |
+| `frontend` | nginx serving the page and forwarding `/api` to the API, so the API is also at <http://localhost:8080/api>; responses are gzip-compressed |
 
 The page is ready when `docker compose up --wait` returns, or when `api` reports healthy. With the full data set
 (500 transformers, 716,295 readings) the first start, on an empty database, took about 20 seconds here.
