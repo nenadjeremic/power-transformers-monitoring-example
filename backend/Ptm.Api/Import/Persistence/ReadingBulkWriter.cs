@@ -9,9 +9,9 @@ using NpgsqlTypes;
 namespace Ptm.Api.Import.Persistence;
 
 /// <summary>
-/// Bulk-loads readings with PostgreSQL COPY into a temporary staging table, then upserts them:
+/// Bulk-loads one batch of readings with PostgreSQL COPY into a temporary staging table, then upserts them:
 /// new readings are inserted, readings with a different voltage are updated, identical ones are left alone.
-/// Must run inside the import's transaction.
+/// Must run inside the batch's transaction; the staging table is dropped at commit.
 /// </summary>
 public class ReadingBulkWriter(AppDbContext db)
 {
@@ -52,19 +52,21 @@ public class ReadingBulkWriter(AppDbContext db)
         await using var upsert = new NpgsqlCommand(UpsertSql, connection, npgsqlTransaction) { CommandTimeout = 600 };
         await using var result = await upsert.ExecuteReaderAsync(ct);
         await result.ReadAsync(ct);
-        counts.Inserted = (int)result.GetInt64(0);
-        counts.Updated = (int)result.GetInt64(1);
-        counts.Unchanged = staged - counts.Inserted - counts.Updated;
+        var inserted = result.GetInt64(0);
+        var updated = result.GetInt64(1);
+        counts.Inserted += inserted;
+        counts.Updated += updated;
+        counts.Unchanged += staged - inserted - updated;
     }
 
     /// <summary>Writes all readings with the binary COPY protocol; returns the number of rows written.</summary>
-    private static async Task<int> CopyToStagingAsync(
+    private static async Task<long> CopyToStagingAsync(
         NpgsqlConnection connection,
         ICollection<ParsedTransformer> parsed,
         IReadOnlyDictionary<int, int> transformerIds,
         CancellationToken ct)
     {
-        var staged = 0;
+        var staged = 0L;
         await using var writer = await connection.BeginBinaryImportAsync(
             "COPY reading_staging (transformer_id, timestamp, voltage) FROM STDIN (FORMAT BINARY)", ct);
 

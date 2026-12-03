@@ -50,10 +50,17 @@ public class TransformerImporterTests(PostgresContainer postgres) : IAsyncLifeti
 
     public void Dispose() => files.ForEach(File.Delete);
 
-    [Fact]
-    public async Task Import_DirtyFile_SavesValidDataAndReportsWhatWasSkippedOrFixed()
+    /// <summary>
+    /// The same result in one batch and in several: with at most 2 readings per batch, transformer 1 (2 valid
+    /// readings) is saved on its own, so its repeated asset id is found after its batch was committed, and
+    /// transformer 2 is saved in the final, partly filled batch.
+    /// </summary>
+    [Theory]
+    [InlineData(1_000, 1_000_000)]
+    [InlineData(1_000, 2)]
+    public async Task Import_DirtyFile_SavesValidDataAndReportsWhatWasSkippedOrFixed(int batchTransformers, int batchReadings)
     {
-        var report = await ImportAsync(DirtyFile);
+        var report = await ImportAsync(DirtyFile, new ImportBatchLimits(batchTransformers, batchReadings));
 
         await using var db = PostgresContainer.CreateDbContext(connectionString);
         var transformers = await db.PowerTransformers.OrderBy(t => t.AssetId).ToListAsync(TestContext.Current.CancellationToken);
@@ -68,13 +75,13 @@ public class TransformerImporterTests(PostgresContainer postgres) : IAsyncLifeti
 
         Assert.Equal(5, report.Transformers.Read);
         Assert.Equal(2, report.Transformers.Inserted);
-        Assert.Equal(new Dictionary<string, int>
+        Assert.Equal(new Dictionary<string, long>
         {
             [ReportReasons.MissingName] = 1,
             [ReportReasons.DuplicateDifferent] = 1,
             [ReportReasons.NotAnObject] = 1,
         }, report.Transformers.Skipped);
-        Assert.Equal(new Dictionary<string, int>
+        Assert.Equal(new Dictionary<string, long>
         {
             [ReportReasons.NameTrimmed] = 1,
             [ReportReasons.HealthNormalized] = 1,
@@ -82,7 +89,7 @@ public class TransformerImporterTests(PostgresContainer postgres) : IAsyncLifeti
 
         Assert.Equal(9, report.Readings.Read);
         Assert.Equal(3, report.Readings.Inserted);
-        Assert.Equal(new Dictionary<string, int>
+        Assert.Equal(new Dictionary<string, long>
         {
             [ReportReasons.VoltageNotANumber] = 1,
             [ReportReasons.InvalidTimestamp] = 1,
@@ -136,14 +143,17 @@ public class TransformerImporterTests(PostgresContainer postgres) : IAsyncLifeti
             await ReadingsAsync(db));
     }
 
-    private async Task<ImportReport> ImportAsync(string json)
+    private async Task<ImportReport> ImportAsync(string json, ImportBatchLimits? batchLimits = null)
     {
         var path = Path.GetTempFileName();
         files.Add(path);
         await File.WriteAllTextAsync(path, json, TestContext.Current.CancellationToken);
 
         await using var db = PostgresContainer.CreateDbContext(connectionString);
-        var importer = new TransformerImporter(db, new TransformerWriter(db), new ReadingBulkWriter(db));
+        var importer = new TransformerImporter(db, new TransformerWriter(db), new ReadingBulkWriter(db))
+        {
+            BatchLimits = batchLimits ?? ImportBatchLimits.Default,
+        };
         return await importer.ImportAsync(path, TestContext.Current.CancellationToken);
     }
 

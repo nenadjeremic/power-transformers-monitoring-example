@@ -163,6 +163,10 @@ that can be repaired safely is fixed and counted as fixed:
 | Same timestamp twice with the same voltage | One kept |
 | Same timestamp twice with different voltages | All skipped: there is no way to tell which is right |
 
+The file is streamed and saved in batches of up to 1,000 transformers or 1,000,000 readings, whichever comes first,
+each batch in its own transaction, so memory use does not grow with the file size. A transformer is never split
+between batches. If the import stops halfway, the batches already saved stay; running it again completes the rest.
+
 ## Use
 
 The page shows one row per transformer with name, region and health.

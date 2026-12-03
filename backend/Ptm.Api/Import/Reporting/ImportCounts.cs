@@ -1,21 +1,24 @@
 namespace Ptm.Api.Import.Reporting;
 
-/// <summary>Counts for one kind of record (transformers or readings), with reasons.</summary>
+/// <summary>
+/// Counts for one kind of record (transformers or readings), with reasons, added up over all batches.
+/// <c>long</c>, because production data (100,000 transformers × years of hourly readings) exceeds int.MaxValue readings.
+/// </summary>
 public class ImportCounts
 {
-    public int Read { get; set; }
-    public int Inserted { get; set; }
-    public int Updated { get; set; }
-    public int Unchanged { get; set; }
-    public Dictionary<string, int> Skipped { get; } = [];
-    public Dictionary<string, int> Fixed { get; } = [];
-    public Dictionary<string, int> Notes { get; } = [];
+    public long Read { get; set; }
+    public long Inserted { get; set; }
+    public long Updated { get; set; }
+    public long Unchanged { get; set; }
+    public Dictionary<string, long> Skipped { get; } = [];
+    public Dictionary<string, long> Fixed { get; } = [];
+    public Dictionary<string, long> Notes { get; } = [];
 
-    public void Skip(string reason, int count = 1) => Add(Skipped, reason, count);
+    public void Skip(string reason, long count = 1) => Add(Skipped, reason, count);
     public void Fix(string reason) => Add(Fixed, reason, 1);
     public void Note(string reason) => Add(Notes, reason, 1);
 
-    private static void Add(Dictionary<string, int> counts, string reason, int count)
+    private static void Add(Dictionary<string, long> counts, string reason, long count)
     {
         if (count > 0)
         {
@@ -35,7 +38,7 @@ public class ImportCounts
         PrintGroup(output, "Notes", Notes);
     }
 
-    private static void PrintGroup(TextWriter output, string title, Dictionary<string, int> counts)
+    private static void PrintGroup(TextWriter output, string title, Dictionary<string, long> counts)
     {
         if (counts.Count == 0)
         {

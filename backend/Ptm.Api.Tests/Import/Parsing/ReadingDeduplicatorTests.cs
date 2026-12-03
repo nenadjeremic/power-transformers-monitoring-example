@@ -19,7 +19,7 @@ public class ReadingDeduplicatorTests
         var result = ReadingDeduplicator.Deduplicate([reading, reading, reading, new(Hour1, 33100f)], counts);
 
         Assert.Equal([reading, new(Hour1, 33100f)], result.OrderBy(r => r.Timestamp));
-        Assert.Equal(new Dictionary<string, int> { [ReportReasons.DuplicateSameVoltage] = 2 }, counts.Skipped);
+        Assert.Equal(new Dictionary<string, long> { [ReportReasons.DuplicateSameVoltage] = 2 }, counts.Skipped);
     }
 
     [Fact]
@@ -30,6 +30,6 @@ public class ReadingDeduplicatorTests
             [new(Hour0, 33000f), new(Hour0, 33000f), new(Hour0, 33500f), new(Hour1, 33100f)], counts);
 
         Assert.Equal([new(Hour1, 33100f)], result);
-        Assert.Equal(new Dictionary<string, int> { [ReportReasons.DuplicateDifferentVoltage] = 3 }, counts.Skipped);
+        Assert.Equal(new Dictionary<string, long> { [ReportReasons.DuplicateDifferentVoltage] = 3 }, counts.Skipped);
     }
 }

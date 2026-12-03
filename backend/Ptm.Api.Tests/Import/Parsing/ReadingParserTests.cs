@@ -26,7 +26,7 @@ public class ReadingParserTests
         var readings = ReadingParser.Parse(element, report);
 
         Assert.Equal([33000f, 33100.5f], readings.OrderBy(r => r.Timestamp).Select(r => r.Voltage));
-        Assert.Equal(new Dictionary<string, int>
+        Assert.Equal(new Dictionary<string, long>
         {
             [ReportReasons.InvalidTimestamp] = 1,
             [ReportReasons.VoltageNull] = 1,

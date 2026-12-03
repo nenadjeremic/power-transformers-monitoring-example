@@ -18,7 +18,7 @@ public class TransformerParserTests
         var transformer = TransformerParser.Parse(Json.Parse(json), counts);
 
         Assert.Null(transformer);
-        Assert.Equal(new Dictionary<string, int> { [reason] = 1 }, counts.Skipped);
+        Assert.Equal(new Dictionary<string, long> { [reason] = 1 }, counts.Skipped);
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public class TransformerParserTests
 
         Assert.NotNull(transformer);
         Assert.Equal(("Ashbury T1", "Glasgow", TransformerHealth.Critical), (transformer.Name, transformer.Region, transformer.Health));
-        Assert.Equal(new Dictionary<string, int>
+        Assert.Equal(new Dictionary<string, long>
         {
             [ReportReasons.NameTrimmed] = 1,
             [ReportReasons.RegionTrimmed] = 1,
