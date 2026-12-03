@@ -1,5 +1,6 @@
 using Ptm.Api.Data;
 using Ptm.Api.Transformers;
+using Ptm.Api.Voltage;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -38,5 +39,38 @@ public class AssetsController(AppDbContext db) : ControllerBase
             .Distinct()
             .OrderBy(r => r)
             .ToListAsync(ct);
+    }
+
+    /// <summary>Average voltage per time bucket, one series per transformer, for the line chart.</summary>
+    [HttpGet("power-transformers/voltage")]
+    public async Task<ActionResult<VoltageChart>> GetVoltage([FromQuery] VoltageQuery query, CancellationToken ct)
+    {
+        var ids = query.Id.Distinct().ToArray();
+        var names = await db.PowerTransformers
+            .AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, t => t.Name, ct);
+
+        // An unknown id is an error, not an empty line: it most likely comes from an outdated shared link.
+        var unknown = ids.Where(id => !names.ContainsKey(id)).ToList();
+        if (unknown.Count > 0)
+        {
+            ModelState.AddModelError(nameof(query.Id), $"Unknown transformer ids: {string.Join(", ", unknown)}.");
+            return ValidationProblem();
+        }
+
+        var (from, to) = query.From is { } f && query.To is { } t
+            ? (f.UtcDateTime, t.UtcDateTime)
+            : await db.GetDefaultRangeAsync(ids, ct);
+
+        var buckets = (await db.GetBucketsAsync(ids, from, to, query.Bucket, ct)).ToLookup(b => b.TransformerId);
+        var series = ids
+            .Select(id => new VoltageSeries(
+                id,
+                names[id],
+                buckets[id].Select(b => new VoltagePoint(b.Time, b.Avg, b.Min, b.Max, b.Count)).ToList()))
+            .ToList();
+
+        return new VoltageChart(from, to, query.Bucket, series);
     }
 }

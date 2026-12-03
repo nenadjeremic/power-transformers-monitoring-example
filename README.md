@@ -17,7 +17,7 @@ Design decisions and trade-offs are in [DESIGN.md](DESIGN.md).
 | Transformer table (search, filters, sorting and paging done by the API; shareable link) | Done |
 | `docker compose up` starting everything, with the data imported | Done |
 | Health-check endpoint | Done |
-| Line chart of voltages | Not yet |
+| Line chart of voltages | API done; page not yet |
 | API documentation | In this README; no generated OpenAPI yet |
 
 ## Run with Docker
@@ -264,6 +264,69 @@ represented.
 ["Aberdeen", "Belfast", "Birmingham", "..."]
 ```
 
+### `GET /api/assets/power-transformers/voltage`
+
+Voltage per time bucket for the line chart, one series per transformer. Bucketing runs in the database
+(`date_trunc`, in UTC), so the response size depends on the range and bucket, not on the number of readings.
+
+| Parameter | Description | Default | Limit |
+|---|---|---|---|
+| `id` | Transformer ids. Repeat for several: `id=1&id=2`. Series come back in this order. | | 1–10 |
+| `from` | Start of the range, included, with an offset: `2026-09-01T00:00:00Z` | see below | |
+| `to` | End of the range, excluded | see below | |
+| `bucket` | `hour`, `day` or `week` (ISO week, from Monday) | `hour` | |
+
+The range is at most 31 days for `hour` buckets (744 points per line) and 366 days for `day` and `week`. Give both
+`from` and `to`, or neither: without them the range is the 7 days up to the latest reading of the selected
+transformers, so the chart shows data even when the readings stopped before today. The response always contains the
+range used.
+
+Each point has the average, minimum and maximum voltage of the readings in the bucket, and their number (`count`), which
+shows a bucket that is only partly covered. A bucket without readings is left out rather than returned empty.
+
+Example, without a range (from the sample data, first two points of each series shown):
+
+```http
+GET /api/assets/power-transformers/voltage?id=1&id=2&bucket=day
+```
+
+```json
+{
+  "from": "2026-09-23T00:00:00Z",
+  "to": "2026-09-30T00:00:00Z",
+  "bucket": "Day",
+  "series": [
+    {
+      "id": 1,
+      "name": "Oakham Grid T1",
+      "points": [
+        { "time": "2026-09-23T00:00:00Z", "avg": 34078.5, "min": 32584, "max": 35428, "count": 24 },
+        { "time": "2026-09-24T00:00:00Z", "avg": 33914.875, "min": 32604, "max": 35216, "count": 24 }
+      ]
+    },
+    {
+      "id": 2,
+      "name": "Ditchwick Bulk Supply T4",
+      "points": [
+        { "time": "2026-09-23T00:00:00Z", "avg": 32242.375, "min": 31181, "max": 33423, "count": 24 },
+        { "time": "2026-09-24T00:00:00Z", "avg": 32204.791666666668, "min": 30920, "max": 33264, "count": 24 }
+      ]
+    }
+  ]
+}
+```
+
+A range over the limit, `from` after `to`, only one of them, an unknown id or more than 10 ids are rejected with `400`
+and problem details:
+
+```json
+{
+  "title": "One or more validation errors occurred.",
+  "status": 400,
+  "errors": { "Id": ["Unknown transformer ids: 999999."] }
+}
+```
+
 ### `GET /api/health`
 
 `200` with the body `Healthy` when the API runs and can reach the database; `503` with `Unhealthy` otherwise. Docker
@@ -276,6 +339,7 @@ backend/
   Ptm.Api/
     Controllers/     API endpoints
     Transformers/    query parameters, filtering and sorting of the transformer list
+    Voltage/         query parameters, limits and SQL of the voltage chart
     Import/          the import command: parsing, validation, de-duplication, bulk writing, report
     Models/          database entities
     Data/            EF Core DbContext
