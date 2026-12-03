@@ -12,15 +12,34 @@ import {
   defaultTableState,
   hasFilters,
   parseTableState,
+  TABLE_URL_KEYS,
   toSearchParams,
   type SortField,
   type TableState,
 } from './logic/tableState';
 import { useTransformerList } from './logic/useTransformerList';
 
+const props = withDefaults(
+  defineProps<{
+    /** Ids of the transformers shown in the chart: their rows are ticked. */
+    selected?: number[];
+    /** True when no more transformers can be added to the chart. */
+    selectionFull?: boolean;
+  }>(),
+  { selected: () => [], selectionFull: false },
+);
+
+const emit = defineEmits<{
+  toggleSelected: [id: number];
+}>();
+
 // ---- State, kept in the URL ----
 
-const { state, query, update } = useUrlState<TableState>({ parse: parseTableState, serialize: toSearchParams });
+const { state, query, update } = useUrlState<TableState>({
+  keys: TABLE_URL_KEYS,
+  parse: parseTableState,
+  serialize: toSearchParams,
+});
 
 /** Any change to what is shown starts again at page 1. */
 function updateFilters(changes: Partial<TableState>, mode?: 'push' | 'replace') {
@@ -79,8 +98,11 @@ function clearFilters() {
       :sort="state.sort"
       :dir="state.dir"
       :filtered="hasFilters(state)"
+      :selected="props.selected"
+      :selection-full="props.selectionFull"
       @sort="toggleSort"
       @clear-filters="clearFilters"
+      @toggle-selected="(id) => emit('toggleSelected', id)"
     />
 
     <TablePager

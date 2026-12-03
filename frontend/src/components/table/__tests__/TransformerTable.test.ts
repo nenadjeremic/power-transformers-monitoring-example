@@ -50,7 +50,7 @@ const lastRequest = () => requests[requests.length - 1];
 const selectHealth = (w: VueWrapper, health: string) =>
   w.findAll('.health-filter label').find((label) => label.text() === health)!.find('input').setValue(true);
 
-const rowNames = (w: VueWrapper) => w.findAll('tbody tr td:first-child').map((td) => td.text());
+const rowNames = (w: VueWrapper) => w.findAll('tbody tr td.name').map((td) => td.text());
 
 beforeEach(() => {
   requests = [];

@@ -15,6 +15,9 @@ export const PAGE_SIZES = [10, 25, 50, 100] as const;
 export const MAX_SEARCH_LENGTH = 100;
 export const MAX_REGIONS = 50;
 
+/** The URL parameters of the table; the rest of the URL belongs to other parts of the page. */
+export const TABLE_URL_KEYS = ['search', 'region', 'health', 'sort', 'dir', 'page', 'pageSize'] as const;
+
 export interface TableState {
   search: string;
   regions: string[];

@@ -17,7 +17,7 @@ Design decisions and trade-offs are in [DESIGN.md](DESIGN.md).
 | Transformer table (search, filters, sorting and paging done by the API; shareable link) | Done |
 | `docker compose up` starting everything, with the data imported | Done |
 | Health-check endpoint | Done |
-| Line chart of voltages | API done; page not yet |
+| Line chart of voltages (per-transformer checkboxes, time range, hourly/daily/weekly buckets; shareable link) | Done |
 | API documentation | In this README; no generated OpenAPI yet |
 
 ## Run with Docker
@@ -175,6 +175,18 @@ The page shows one row per transformer with name, region and health.
 - **Copy link** copies the address of the current view. The search, filters, sorting and page are all in the URL, so
   anyone who opens it sees the same view. The browser's Back button steps back through earlier views.
 
+Below the table, the **Voltage** chart shows one line per selected transformer: the average voltage per time bucket.
+
+- Tick transformers in the table's **Chart** column, up to 10. They stay selected while you search, filter or page
+  through the table. The chips above the chart show their colours; **✕** removes one from the chart.
+- **From** and **To** set the range, as whole days in UTC (both days included). **Latest 7 days** returns to the
+  default: the 7 days up to the latest reading of the selected transformers.
+- **Buckets:** hourly (ranges up to 31 days), daily or weekly (up to 366 days). A longer range shows a message
+  instead of a chart.
+- Hover over the chart to see every selected transformer's average, minimum and maximum voltage and number of
+  readings for that bucket. A bucket without readings shows as a gap in the line.
+- The selection, range and bucket are in the URL too, so **Copy link** shares the chart as well.
+
 ## Test
 
 ```bash
@@ -196,8 +208,12 @@ separate from the one in `docker-compose.yml`, and give each test class a fresh 
   binding, validation and the SQL that EF Core generates.
 - **Parsing:** one case for each kind of bad record or reading.
 
-The frontend tests cover reading and writing the table state in the URL, including links with invalid or outdated
-values.
+The backend's voltage tests cover the bucket averages (readings just outside the range not counted), hours without
+readings, the default range, and invalid requests.
+
+The frontend tests cover reading and writing the table and chart state in the URL, including links with invalid or
+outdated values; the table and the chart keeping each other's URL parameters; and the chart's time buckets (gaps,
+weeks starting on Monday). The chart's drawing is left to Chart.js and not tested.
 
 `yarn build` type-checks the frontend before building it.
 
@@ -349,8 +365,9 @@ backend/
 frontend/
   src/
     components/table/                 the table; filters/, pagination/ and logic/ (state <-> URL, loading, API calls)
+    components/chart/                 the voltage chart (Chart.js) and its controls; logic/ (state <-> URL, buckets, loading)
     components/common/                components not tied to the table: multi-select dropdown, copy link
-    composables/useUrlState.ts        keeps a component's state in the URL and browser history
+    composables/useUrlState.ts        keeps a component's state in its own URL parameters and the browser history
     api/http.ts                       shared HTTP helper
     styles/shared.css                 health colours and small shared styles
   Dockerfile, nginx.conf              image: the built page, served by nginx

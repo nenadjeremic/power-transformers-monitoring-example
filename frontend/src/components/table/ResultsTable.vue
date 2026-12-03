@@ -10,11 +10,16 @@ const props = defineProps<{
   dir: SortDirection;
   /** Whether any filter is active: decides which message an empty result shows. */
   filtered: boolean;
+  /** Ids of the transformers in the chart. */
+  selected: number[];
+  /** True when the chart is full: only ticked rows can still be changed. */
+  selectionFull: boolean;
 }>();
 
 const emit = defineEmits<{
   sort: [field: SortField];
   clearFilters: [];
+  toggleSelected: [id: number];
 }>();
 
 const COLUMNS: { field: SortField; label: string }[] = [
@@ -34,6 +39,7 @@ function ariaSort(field: SortField) {
     <table>
       <thead>
         <tr>
+          <th class="select" scope="col">Chart</th>
           <th v-for="column in COLUMNS" :key="column.field" :aria-sort="ariaSort(column.field)">
             <button type="button" class="sort" @click="emit('sort', column.field)">
               {{ column.label }}
@@ -46,10 +52,10 @@ function ariaSort(field: SortField) {
       </thead>
       <tbody>
         <tr v-if="!result">
-          <td colspan="3" class="message">Loading transformers…</td>
+          <td colspan="4" class="message">Loading transformers…</td>
         </tr>
         <tr v-else-if="result.items.length === 0">
-          <td colspan="3" class="message">
+          <td colspan="4" class="message">
             <template v-if="filtered">
               No transformers match these filters.
               <button type="button" class="link" @click="emit('clearFilters')">Clear filters</button>
@@ -59,7 +65,17 @@ function ariaSort(field: SortField) {
         </tr>
         <template v-else>
           <tr v-for="t in result.items" :key="t.id">
-            <td>{{ t.name }}</td>
+            <td class="select">
+              <input
+                type="checkbox"
+                :checked="selected.includes(t.id)"
+                :disabled="selectionFull && !selected.includes(t.id)"
+                :title="selectionFull && !selected.includes(t.id) ? 'The chart shows at most 10 transformers' : undefined"
+                :aria-label="`Show ${t.name} in the chart`"
+                @change="emit('toggleSelected', t.id)"
+              />
+            </td>
+            <td class="name">{{ t.name }}</td>
             <td :class="{ muted: !t.region }">{{ t.region ?? 'Unknown' }}</td>
             <td>
               <span class="badge" :class="`health-${t.health.toLowerCase()}`">{{ t.health }}</span>
@@ -90,9 +106,20 @@ table {
   table-layout: fixed;
 }
 
-th:nth-child(1) { width: 50%; }
-th:nth-child(2) { width: 30%; }
-th:nth-child(3) { width: 20%; }
+th:nth-child(1) { width: 4.5rem; }
+th:nth-child(2) { width: 50%; }
+th:nth-child(3) { width: 30%; }
+th:nth-child(4) { width: 20%; }
+
+/* The checkbox column: centred, with the header as plain text rather than a sort button. */
+.select {
+  text-align: center;
+}
+
+th.select {
+  padding: 0.6rem 0.25rem;
+  font-weight: 600;
+}
 
 th,
 td {
