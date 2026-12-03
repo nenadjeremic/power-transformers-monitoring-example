@@ -28,6 +28,10 @@ const COLUMNS: { field: SortField; label: string }[] = [
   { field: 'health', label: 'Health' },
 ];
 
+/** True for an unticked row when the chart is full: it cannot be added. */
+const locked = (id: number) => props.selectionFull && !props.selected.includes(id);
+const LOCKED_TITLE = 'The chart shows at most 10 transformers';
+
 function ariaSort(field: SortField) {
   if (props.sort !== field) return 'none';
   return props.dir === 'asc' ? 'ascending' : 'descending';
@@ -67,15 +71,21 @@ function ariaSort(field: SortField) {
           <tr v-for="t in result.items" :key="t.id">
             <td class="select">
               <input
+                :id="`select-${t.id}`"
                 type="checkbox"
                 :checked="selected.includes(t.id)"
-                :disabled="selectionFull && !selected.includes(t.id)"
-                :title="selectionFull && !selected.includes(t.id) ? 'The chart shows at most 10 transformers' : undefined"
+                :disabled="locked(t.id)"
+                :title="locked(t.id) ? LOCKED_TITLE : undefined"
                 :aria-label="`Show ${t.name} in the chart`"
                 @change="emit('toggleSelected', t.id)"
               />
             </td>
-            <td class="name">{{ t.name }}</td>
+            <!-- The name is the checkbox's label: clicking it ticks the row, as the browser does for any label. -->
+            <td class="name">
+              <label :for="`select-${t.id}`" :class="{ locked: locked(t.id) }" :title="locked(t.id) ? LOCKED_TITLE : undefined">
+                {{ t.name }}
+              </label>
+            </td>
             <td :class="{ muted: !t.region }">{{ t.region ?? 'Unknown' }}</td>
             <td>
               <span class="badge" :class="`health-${t.health.toLowerCase()}`">{{ t.health }}</span>
@@ -152,6 +162,15 @@ th {
   margin-left: 0.25rem;
   color: var(--muted);
   font-size: 0.8em;
+}
+
+td.name label {
+  display: block;
+  cursor: pointer;
+}
+
+td.name label.locked {
+  cursor: default;
 }
 
 .message {

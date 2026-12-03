@@ -177,7 +177,7 @@ The page shows one row per transformer with name, region and health.
 
 Below the table, the **Voltage** chart shows one line per selected transformer: the average voltage per time bucket.
 
-- Tick transformers in the table's **Chart** column, up to 10. They stay selected while you search, filter or page
+- Tick transformers in the table's **Chart** column, or click their name, up to 10. They stay selected while you search, filter or page
   through the table. The chips above the chart show their colours; **✕** removes one from the chart.
 - **From** and **To** set the range, as whole days in UTC (both days included). **Latest 7 days** returns to the
   default: the 7 days up to the latest reading of the selected transformers.
