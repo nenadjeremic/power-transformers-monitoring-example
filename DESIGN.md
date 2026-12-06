@@ -51,6 +51,24 @@ Time grows linearly with the readings (about 6,300 transformers per minute from 
 
 With those 100,000 transformers and 143 million readings, every API request stayed under 50 ms (median of 3, warm cache): a table page 10 ms, search with a sort 39 ms, the last of 4,000 pages 47 ms (the offset skips 99,975 rows), and the largest hourly chart (10 transformers × 31 days) 25 ms.
 
+## Data problems
+
+The data comes from field devices and is not clean. Bad data never stops the import: a record or reading that cannot be used is skipped and counted with its reason, and one that can be repaired safely is fixed and counted as fixed. The report prints every count.
+
+| Problem | What the import does |
+|---|---|
+| Entry not an object; missing or invalid `assetId`; missing name; unknown `health` | Transformer skipped, with its readings |
+| Same `assetId` twice | First record kept, later ones skipped |
+| Whitespace around name or region; `health` in other case (`" critical "`) | Fixed |
+| Missing region | Kept, shown as "Unknown" |
+| Reading with an invalid timestamp, or a voltage that is missing, empty, not a number (`N/A`, `ERR`) or outside 0–100,000 V | Reading skipped |
+| Timestamp with a time-zone offset, or without one | Converted to UTC (no offset means UTC) |
+| Same timestamp twice with the same voltage | One kept |
+| Same timestamp twice with different voltages | All skipped: there is no way to tell which is right |
+
+Skipping a transformer's readings with it, and skipping both readings when the voltages disagree, are deliberate: a
+reading that cannot be trusted is worse for monitoring than a gap in the chart.
+
 ## Transformer table
 
 `GET /api/assets/power-transformers` does search, filtering, sorting and paging in the database and returns one page with the total count:
