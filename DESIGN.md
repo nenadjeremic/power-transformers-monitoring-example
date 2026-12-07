@@ -87,3 +87,30 @@ Claude Code is used for:
 - Researching and comparing solutions
 - Checking performance
 - Checking for possible failures
+
+## Further improvements
+
+### Caching
+
+The data changes only when the import runs, so the table, regions and voltage responses could be cached with ASP.NET
+Core's built-in output caching, one entry per query string. The import runs as a separate process, so it cannot clear
+the API's cache directly. Either the entries expire after a short time, such as a minute, or the cache is kept in Redis
+and the import clears it when it finishes.
+
+### Authentication
+
+Authentication is out of scope in the brief. Users would sign in through the organization's identity provider with
+OpenID Connect, using Microsoft's OpenID Connect and cookie handlers for ASP.NET Core.
+
+### Structured logging
+
+The API and the import log plain text today. Switching the console logger to JSON with the built-in `AddJsonConsole`
+would turn values such as import counts and request durations into separate fields, which a log collector can filter
+and chart.
+
+### Cloud deployment
+
+A GitHub Actions workflow would build and test the backend and the frontend on every push, and on the main branch build
+the Docker images and push them to a registry. The images would run on a managed container service with a managed
+PostgreSQL, the connection string given as a secret. The import would run as a one-off job of the same image, and
+migrations would run as a separate step before each release instead of at API start.
